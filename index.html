@@ -51,15 +51,15 @@
   .cats .chip small{opacity:.6;margin-left:3px;font-variant-numeric:tabular-nums}
   .ds{text-align:right;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
   .ds small{display:block;font-weight:400;color:var(--sub);font-size:11px;margin-top:2px}
-  .acts{grid-column:2 / 4;display:none;gap:8px;margin-top:8px}
+  .acts{grid-column:1 / 4;display:none;gap:6px;margin-top:10px}
   .item.on .acts{display:flex}
-  .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;height:40px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .btn{flex:1;min-width:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;height:40px;border-radius:10px;text-decoration:none;font-size:13px;padding:0 6px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink)}
   .btn.k{background:var(--kakao);border-color:var(--kakao);color:#191600}
   .tools{display:flex;gap:8px;margin-top:10px}
-  .tools button{flex:1;height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:14px;cursor:pointer}
+  .tools button{flex:1;min-width:0;white-space:nowrap;padding:0 6px;height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:13px;cursor:pointer}
   .tools .go{background:var(--accent);border-color:var(--accent);color:#fff}
   .tools .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--ink);color:#fff;font-size:12px;line-height:20px}
-  .btn.add{flex:0 0 auto;padding:0 12px;cursor:pointer}
+  .btn.add{cursor:pointer}
   .btn.add.in{background:var(--ink);border-color:var(--ink);color:#fff}
   .dim{position:fixed;inset:0;background:rgba(20,20,18,.45);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
   .dim.open{display:flex}
@@ -70,7 +70,7 @@
   .sheet .sub{font-size:12px;color:var(--sub);padding:0 18px 8px}
   .sheet .body{overflow:auto;padding:0 18px}
   .sheet footer{display:flex;gap:8px;padding:14px 18px 18px;flex-wrap:wrap}
-  .sheet footer button{flex:1;min-width:120px;height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:14px;cursor:pointer}
+  .sheet footer button{flex:1;min-width:0;white-space:nowrap;padding:0 8px;height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:14px;cursor:pointer}
   .sheet footer .go{background:var(--accent);border-color:var(--accent);color:#fff}
   .sheet footer .k{background:var(--kakao);border-color:var(--kakao);color:#191600}
   .row{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
@@ -83,7 +83,7 @@
   .row .r .plus{background:var(--ink);border-color:var(--ink);color:#fff}
   .row .r .del{border:0;color:var(--sub);font-size:20px;width:26px}
   .row .r .v{min-width:22px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
-  .row .r .pick{width:auto;padding:0 12px;font-size:13px;border-radius:17px}
+  .row .r .pick{width:auto;padding:0 12px;font-size:13px;border-radius:17px;white-space:nowrap}
   .row.hot{background:#f3f1ea;margin:0 -18px;padding-left:18px;padding-right:18px}
   .sheet .how{font-size:13px;line-height:1.6;color:var(--sub);background:#fbfaf7;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:2px 0 10px}
   .sheet .how b{color:var(--ink)}
@@ -153,7 +153,7 @@
     </div>
     <div class="status"><span id="status">지도를 불러오는 중</span><button id="reset" hidden>전체 목록으로</button></div>
     <div class="list" id="list"></div>
-    <div class="foot">거리는 직선거리, 도보 시간은 직선거리로 어림한 값입니다. 메뉴와 영업 여부는 '카카오맵에서 보기'에서 확인하세요. 가맹점 목록 기준일 2026-12-01.</div>
+    <div class="foot">거리는 직선거리, 도보 시간은 직선거리로 어림한 값입니다. 메뉴와 영업 여부는 '카카오맵 보기'에서 확인하세요. 가맹점 목록 기준일 2026-12-01.</div>
   </aside>
   <main class="mapwrap">
     <div id="map"></div>
@@ -247,7 +247,7 @@ function render(){
       <div><div class="nm">${esc(p.n)}</div><div class="ad">${esc(p.a.replace('서울 ', ''))}${p.f ? ' · ' + esc(p.f) : ''}</div>${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}</div>
       <div class="ds">${d}</div>
       <div class="acts">
-        <a class="btn k" data-view target="_blank" rel="noopener" href="${esc(view)}">카카오맵에서 보기</a>
+        <a class="btn k" data-view target="_blank" rel="noopener" href="${esc(view)}">카카오맵 보기</a>
         <a class="btn" target="_blank" rel="noopener" href="${esc(to)}">길찾기</a>
         <button class="btn add${cand.includes(p.id) ? ' in' : ''}" data-add="${p.id}">${cand.includes(p.id) ? '후보 ✓' : '후보 담기'}</button>
       </div>
