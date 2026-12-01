@@ -480,13 +480,13 @@ function drawSheet(){
     el.innerHTML = `<header><h2>뭐 먹지? 랜덤 3곳</h2><button class="x" data-act="close" aria-label="닫기">×</button></header>
       <div class="body"><div class="how">추천이 아니라 <b>랜덤으로 뽑은 3곳</b>입니다. 이 중에서 골라 보세요.<br>뽑는 범위: <b>${esc(scope)} ${n}곳</b> (위쪽 필터를 바꾸면 범위가 바뀝니다)</div>
       ${picks.length ? picks.map((id, i) => rowHtml(id, i, `<button class="pick" data-go="${id}">지도에서 보기</button>`)).join('') : '<div class="empty">범위 안에 식당이 없습니다.</div>'}</div>
-      <footer><button class="go" data-act="again">다시 뽑기</button><button class="k" data-act="sharePick">카카오톡 등으로 공유</button></footer>`;
+      <footer><button class="go" data-act="again">다시 뽑기</button><button class="k" data-act="sharePick">카카오톡 공유</button></footer>`;
   } else {
     el.innerHTML = `<header><h2>각자 고르고 뽑기</h2><button class="x" data-act="close" aria-label="닫기">×</button></header>
       <div class="body"><div class="how"><b>1.</b> 각자 가고 싶은 식당을 하나씩 눌러 '후보 담기'<br><b>2.</b> 다 담았으면 아래 '뽑기'를 눌러 그중 한 곳을 랜덤으로 결정</div>
       ${winner != null ? `<div class="result">오늘 점심은<b>${esc(byId(winner).n)}</b></div>` : ''}
       ${cand.length ? cand.map((id, i) => rowHtml(id, i, `<button class="del" data-add="${id}" aria-label="후보에서 빼기">×</button>`, winner === id ? ' win' : '')).join('') : '<div class="empty">아직 담은 후보가 없습니다.<br>창을 닫고 목록에서 식당을 눌러 담아 주세요.</div>'}</div>
-      <footer><button class="go" data-act="spin">${winner != null ? '다시 뽑기' : `뽑기${cand.length ? ' (' + cand.length + '곳 중 1곳)' : ''}`}</button><button class="k" data-act="shareCand">카카오톡 등으로 공유</button><button data-act="clear">후보 비우기</button></footer>`;
+      <footer><button class="go" data-act="spin">${winner != null ? '다시 뽑기' : `뽑기${cand.length ? ' (' + cand.length + '곳 중 1곳)' : ''}`}</button><button class="k" data-act="shareCand">카카오톡 공유</button><button data-act="clear">후보 비우기</button></footer>`;
   }
 }
 function spin(){
