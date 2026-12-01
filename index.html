@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>식신 식당 지도</title>
-<meta name="description" content="식신 e-식권으로 갈 수 있는 식당을 지도에서 확인">
+<title>식신 식당 지도 (우리그룹)</title>
+<meta name="description" content="식신 e-식권으로 갈 수 있는 식당 162곳을 지도에서 확인하세요.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="식신 식당 지도 (우리그룹)">
+<meta property="og:title" content="식신 식당 지도 (우리그룹)">
+<meta property="og:description" content="식신 e-식권으로 갈 수 있는 식당 162곳을 지도에서 확인하세요.">
+<meta property="og:url" content="https://lunch.wrbio.co.kr/">
 <meta name="robots" content="noindex">
 <style>
   :root{
@@ -19,6 +24,7 @@
   .side{display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);min-height:0}
   .head{padding:18px 18px 12px;border-bottom:1px solid var(--line)}
   h1{font-size:20px;margin:0;letter-spacing:-.02em}
+  h1 .org{font-weight:500;color:var(--sub);font-size:.8em}
   .meta{font-size:13px;color:var(--sub);margin-top:4px}
   .search{margin-top:12px;position:relative}
   .search input{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 38px 0 14px;background:#fbfaf7;outline:none;font-size:15px}
@@ -75,7 +81,7 @@
 <div class="app">
   <aside class="side">
     <div class="head">
-      <h1>식신 식당 지도</h1>
+      <h1>식신 식당 지도 <span class="org">(우리그룹)</span></h1>
       <div class="meta" id="meta">식신 e-식권 가맹점</div>
       <div class="search">
         <input id="q" type="search" placeholder="식당 이름, 도로명 검색" autocomplete="off" aria-label="식당 검색">
@@ -186,23 +192,34 @@ function render(){
   }).join('');
 }
 
-function resolvePlace(p){
+function kwSearch(q, pos, radius){
+  return new Promise(res => {
+    ps.keywordSearch(q, (r, st) => res(st === kakao.maps.services.Status.OK ? r : []),
+      { location: new kakao.maps.LatLng(pos.lat, pos.lng), radius, sort: kakao.maps.services.SortBy.DISTANCE, size: 10 });
+  });
+}
+function pick(r, q){
+  const key = norm(q), head = norm(q.split(' ')[0]);
+  return r.find(x => norm(x.place_name) === key)
+    || r.find(x => { const n = norm(x.place_name); return n.includes(key) || key.includes(n); })
+    || r.find(x => head.length >= 2 && norm(x.place_name).includes(head))
+    || r.find(x => +x.distance <= 30);
+}
+async function resolvePlace(p){
   if (p.url || p.tried) return;
   p.tried = true;
   const g = groups.get(p.a);
   if (!g.pos) return;
-  const opt = { location: new kakao.maps.LatLng(g.pos.lat, g.pos.lng), radius: 200, sort: kakao.maps.services.SortBy.DISTANCE, size: 10 };
-  ps.keywordSearch(p.q, (r, st) => {
-    if (st !== kakao.maps.services.Status.OK) return;
-    const key = norm(p.q), head = norm(p.q.split(' ')[0]);
-    const hit = r.find(x => norm(x.place_name) === key)
-      || r.find(x => { const n = norm(x.place_name); return n.includes(key) || key.includes(n); })
-      || r.find(x => head.length >= 2 && norm(x.place_name).includes(head));
-    if (!hit) return;
-    p.url = hit.place_url;
-    const a = document.querySelector(`.item[data-i="${places.indexOf(p)}"] [data-view]`);
-    if (a) a.href = p.url;
-  }, opt);
+  let hit = pick(await kwSearch(p.q, g.pos, 300), p.q);
+  const head = p.q.split(' ')[0];
+  if (!hit && head !== p.q && head.length >= 2){
+    const r = await kwSearch(head, g.pos, 150);
+    hit = r.find(x => norm(x.place_name).includes(norm(head)) && +x.distance <= 100);
+  }
+  if (!hit) return;
+  p.url = hit.place_url;
+  const a = document.querySelector(`.item[data-i="${places.indexOf(p)}"] [data-view]`);
+  if (a) a.href = p.url;
 }
 
 function select(p, pan){
