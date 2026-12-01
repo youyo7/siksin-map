@@ -167,7 +167,7 @@
     </div>
     <div class="status"><span id="status">지도를 불러오는 중</span><button id="reset" hidden>전체 목록으로</button></div>
     <div class="list" id="list"></div>
-    <div class="foot">거리는 직선거리, 도보 시간은 직선거리로 어림한 값입니다. 메뉴와 영업 여부는 '카카오맵 보기'에서 확인하세요. 메뉴·가격은 카카오맵 기준(2026-12-01 확인)으로 실제와 다를 수 있습니다. 가맹점 목록 기준일 2026-12-01.</div>
+    <div class="foot">거리는 직선거리, 도보 시간은 직선거리로 어림한 값입니다. 메뉴와 영업 여부는 '카카오맵 보기'에서 확인하세요. 메뉴·가격은 카카오맵 기준(2026-12-01 확인)으로 실제와 다를 수 있습니다. 가맹점 목록 기준일 2026-12-01. 방문 수만 집계하며 개인 정보는 남기지 않습니다.</div>
   </aside>
   <main class="mapwrap">
     <div id="map"></div>
@@ -543,5 +543,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && view) clos
   document.head.appendChild(s);
 })();
 </script>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1ea4076a5a324dc290c576cddad7c276"}'></script>
 </body>
 </html>
