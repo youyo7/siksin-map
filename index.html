@@ -66,6 +66,7 @@
   .tools .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--ink);color:#fff;font-size:12px;line-height:20px}
   .btn.add{cursor:pointer}
   .fab{position:fixed;right:20px;bottom:24px;z-index:40;display:flex;align-items:center;gap:8px;height:52px;padding:0 20px 0 16px;border-radius:26px;border:0;background:var(--ink);color:#fff;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+  .fab .l2{display:none}
   .fab .dice{font-size:22px;line-height:1}
   .fab:hover{transform:translateY(-1px)}
   .fab .cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:#fff;font-size:12px;line-height:20px;text-align:center}
@@ -135,7 +136,10 @@
     .search{margin-top:8px}
     .item{padding:12px 14px;scroll-margin-top:calc(42vh + 44px);grid-template-columns:24px minmax(0,1fr) auto}
     .mn{grid-column:2 / 4;grid-row:2;padding-top:4px}
-    .fab{right:14px;bottom:16px;height:48px;font-size:14px}
+    .fab{right:12px;bottom:14px;height:44px;padding:0 14px 0 12px;font-size:13px;gap:6px}
+    .fab .l1{display:none}
+    .fab .l2{display:inline}
+    .fab .dice{font-size:18px}
     .foot{padding-bottom:80px}
     .status{padding-left:14px;padding-right:14px;position:sticky;top:42vh;background:#fff;z-index:4;scroll-margin-top:42vh}
     .foot{padding-left:14px;padding-right:14px}
@@ -176,7 +180,7 @@
   </main>
 </div>
 
-<button class="fab" id="fab" aria-label="점심 뽑기 게임 열기"><span class="dice">🎲</span><span>오늘 뭐 먹지?</span><span class="cnt" id="candCnt" hidden>0</span></button>
+<button class="fab" id="fab" aria-label="점심 뽑기 게임 열기"><span class="dice">🎲</span><span class="l1">오늘 뭐 먹지?</span><span class="l2">뭐 먹지?</span><span class="cnt" id="candCnt" hidden>0</span></button>
 <div class="dim" id="dim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
 
