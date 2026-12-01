@@ -239,7 +239,7 @@ function visible(){
 
 function render(){
   const v = visible(), list = $('#list');
-  const shown = new Set(v.map(p => p.a));
+  const g0 = state.group; state.group = null; const shown = new Set(visible().map(p => p.a)); state.group = g0;
   for (const [a, g] of groups){
     if (!g.el) continue;
     g.el.classList.toggle('dim', !shown.has(a));
@@ -394,6 +394,12 @@ async function init(){
   map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
   new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(officePos.lat, officePos.lng), content: `<div class="office">${OFFICE.name}</div>`, zIndex: 6 }).setMap(map);
   window.addEventListener('resize', () => map.relayout());
+  kakao.maps.event.addListener(map, 'click', () => {
+    if (!state.group && !state.sel) return;
+    state.group = null; state.sel = null;
+    if (label){ label.setMap(null); label = null; }
+    render();
+  });
 
   render();
   const addrs = [...groups.keys()];
