@@ -84,6 +84,9 @@
   .row .r .del{border:0;color:var(--sub);font-size:20px;width:26px}
   .row .r .v{min-width:22px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
   .row .r .pick{width:auto;padding:0 12px;font-size:13px;border-radius:17px}
+  .row.hot{background:#f3f1ea;margin:0 -18px;padding-left:18px;padding-right:18px}
+  .sheet .how{font-size:13px;line-height:1.6;color:var(--sub);background:#fbfaf7;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:2px 0 10px}
+  .sheet .how b{color:var(--ink)}
   .row.win{background:var(--soft);margin:0 -18px;padding-left:18px;padding-right:18px}
   .result{margin:6px 0 12px;padding:14px;border-radius:12px;background:var(--ink);color:#fff;text-align:center;font-size:14px}
   .result b{display:block;font-size:20px;margin-top:4px}
@@ -144,8 +147,8 @@
       </div>
       <div class="cats" id="cats" hidden></div>
       <div class="tools">
-        <button class="go" id="btnPick">오늘의 추천 3곳</button>
-        <button id="btnCand">후보 투표<span class="cnt" id="candCnt">0</span></button>
+        <button id="btnPick">뭐 먹지? 랜덤 3곳</button>
+        <button id="btnCand">각자 고르고 뽑기<span class="cnt" id="candCnt">0</span></button>
       </div>
     </div>
     <div class="status"><span id="status">지도를 불러오는 중</span><button id="reset" hidden>전체 목록으로</button></div>
@@ -426,92 +429,99 @@ $('#base').addEventListener('click', () => {
   }, () => { b.textContent = '위치 권한 필요'; setTimeout(() => b.textContent = '내 위치 기준', 2500); }, { enableHighAccuracy: true, timeout: 8000 });
 });
 
-// ---------- 추천, 후보 투표
-let cand = [], votes = {}, picks = [], view = '', winner = null;
+// ---------- 랜덤 3곳 / 각자 고르고 뽑기 (서로 별개 기능)
+let cand = [], picks = [], view = '', winner = null, spinning = false;
 const byId = id => places.find(p => p.id === id);
 const info = p => [p.tag, p.d == null ? '' : `약 ${walkMin(p.d)}분 · ${fmtM(p.d)}`].filter(Boolean).join(' · ');
+const ids = q => (q || '').split('.').map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < places.length);
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); }
-function saveCand(){ try { sessionStorage.setItem('cand', JSON.stringify({ cand, votes })); } catch (e) {} $('#candCnt').textContent = cand.length; }
+function saveCand(){ try { sessionStorage.setItem('cand', JSON.stringify(cand)); } catch (e) {} $('#candCnt').textContent = cand.length; }
 function loadCand(){
-  const q = new URLSearchParams(location.search).get('c');
-  if (q){ cand = q.split('.').map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < places.length).slice(0, 12); votes = {}; }
-  else { try { const o = JSON.parse(sessionStorage.getItem('cand') || '{}'); cand = (o.cand || []).filter(i => i < places.length); votes = o.votes || {}; } catch (e) {} }
+  const sp = new URLSearchParams(location.search), c = sp.get('c'), r = sp.get('r');
+  if (c) cand = ids(c).slice(0, 12);
+  else { try { const o = JSON.parse(sessionStorage.getItem('cand') || '[]'); cand = (Array.isArray(o) ? o : []).filter(i => i < places.length); } catch (e) {} }
   $('#candCnt').textContent = cand.length;
-  if (q && cand.length) setTimeout(() => openSheet('cand'), 600);
+  if (c && cand.length) setTimeout(() => openSheet('cand'), 600);
+  else if (r && ids(r).length){ picks = ids(r).slice(0, 3); setTimeout(() => openSheet('pick', true), 600); }
 }
 function toggleCand(id){
-  if (cand.includes(id)){ cand = cand.filter(x => x !== id); delete votes[id]; }
-  else { if (cand.length >= 12){ toast('후보는 12곳까지 담을 수 있습니다'); return; } cand.push(id); }
+  if (spinning) return;
+  if (cand.includes(id)) cand = cand.filter(x => x !== id);
+  else { if (cand.length >= 12){ toast('후보는 12곳까지 담을 수 있습니다'); return; } cand.push(id); toast(`후보에 담았습니다 (${cand.length}곳)`); }
   winner = null; saveCand(); render(); if (view) drawSheet();
 }
 function draw3(){
-  const pool = visible().filter(p => p.d != null);
-  const a = pool.slice();
+  const a = visible().filter(p => p.d != null);
   for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   picks = a.slice(0, 3).map(p => p.id);
 }
-function openSheet(v){ view = v; if (v === 'pick') draw3(); drawSheet(); $('#dim').classList.add('open'); }
-function closeSheet(){ view = ''; $('#dim').classList.remove('open'); }
-function shareText(){
-  const lines = cand.map((id, i) => { const p = byId(id); return `${i + 1}. ${p.n}${info(p) ? ' (' + info(p) + ')' : ''}`; });
-  const url = location.origin + location.pathname + '?c=' + cand.join('.');
-  const head = winner != null ? `오늘 점심은 ${byId(winner).n}!` : '오늘 점심 후보';
-  return { title: head, text: `[${head}]\n${lines.join('\n')}`, url };
-}
-async function share(){
-  if (!cand.length){ toast('후보를 먼저 담아 주세요'); return; }
-  const s = shareText();
+function openSheet(v, keep){ view = v; if (v === 'pick' && !keep) draw3(); drawSheet(); $('#dim').classList.add('open'); }
+function closeSheet(){ if (spinning) return; view = ''; $('#dim').classList.remove('open'); }
+async function share(kind){
+  const list = kind === 'pick' ? picks : cand;
+  if (!list.length){ toast('공유할 식당이 없습니다'); return; }
+  const lines = list.map((id, i) => { const p = byId(id); return `${i + 1}. ${p.n}${info(p) ? ' (' + info(p) + ')' : ''}`; });
+  const head = kind === 'pick' ? '오늘 점심 랜덤 3곳, 어디로 갈까요?' : (winner != null ? `오늘 점심은 ${byId(winner).n}` : '오늘 점심 후보');
+  const s = { title: head, text: `[${head}]\n${lines.join('\n')}`, url: location.origin + location.pathname + (kind === 'pick' ? '?r=' : '?c=') + list.join('.') };
   if (navigator.share){ try { await navigator.share(s); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const full = s.text + '\n' + s.url;
   try { await navigator.clipboard.writeText(full); toast('복사했습니다. 카카오톡에 붙여 넣으세요'); }
   catch (e) { window.prompt('아래 내용을 복사해 카카오톡에 붙여 넣으세요', full); }
+}
+function rowHtml(id, i, right, cls){
+  const p = byId(id);
+  return `<div class="row${cls || ''}" data-row="${id}"><div class="n">${i + 1}</div><div><div class="t" data-go="${id}">${esc(p.n)}</div><div class="m">${esc(info(p))}</div></div><div class="r">${right}</div></div>`;
 }
 function drawSheet(){
   const el = $('#sheet');
   if (view === 'pick'){
     const scope = [state.min ? `도보 ${state.min}분 이내` : '', state.cat, state.q ? `'${state.q}' 검색` : '', state.group ? '선택한 건물' : ''].filter(Boolean).join(', ') || '전체';
     const n = visible().filter(p => p.d != null).length;
-    el.innerHTML = `<header><h2>오늘의 추천 3곳</h2><button class="x" data-act="close" aria-label="닫기">×</button></header>
-      <div class="sub">뽑는 범위: ${esc(scope)} ${n}곳. 위쪽 필터를 바꾸면 범위가 바뀝니다.</div>
-      <div class="body">${picks.length ? picks.map((id, i) => { const p = byId(id); const inC = cand.includes(id); return `<div class="row">
-        <div class="n">${i + 1}</div><div><div class="t" data-go="${id}">${esc(p.n)}</div><div class="m">${esc(info(p))}</div></div>
-        <div class="r"><button class="pick${inC ? ' plus' : ''}" data-add="${id}">${inC ? '후보 ✓' : '후보 담기'}</button></div></div>`; }).join('') : '<div class="empty">범위 안에 식당이 없습니다.</div>'}</div>
-      <footer><button data-act="again">다시 뽑기</button><button class="go" data-act="all">3곳으로 투표하기</button></footer>`;
+    el.innerHTML = `<header><h2>뭐 먹지? 랜덤 3곳</h2><button class="x" data-act="close" aria-label="닫기">×</button></header>
+      <div class="body"><div class="how">추천이 아니라 <b>랜덤으로 뽑은 3곳</b>입니다. 이 중에서 골라 보세요.<br>뽑는 범위: <b>${esc(scope)} ${n}곳</b> (위쪽 필터를 바꾸면 범위가 바뀝니다)</div>
+      ${picks.length ? picks.map((id, i) => rowHtml(id, i, `<button class="pick" data-go="${id}">지도에서 보기</button>`)).join('') : '<div class="empty">범위 안에 식당이 없습니다.</div>'}</div>
+      <footer><button class="go" data-act="again">다시 뽑기</button><button class="k" data-act="sharePick">카카오톡 등으로 공유</button></footer>`;
   } else {
-    const total = cand.reduce((a, id) => a + (votes[id] || 0), 0);
-    el.innerHTML = `<header><h2>후보 투표</h2><button class="x" data-act="close" aria-label="닫기">×</button></header>
-      <div class="sub">${cand.length ? `후보 ${cand.length}곳 · ${total}표. 한 사람씩 + 를 눌러 투표하세요.` : "식당을 눌러 '후보 담기'를 하거나, 오늘의 추천에서 담아 주세요."}</div>
-      <div class="body">${winner != null ? `<div class="result">오늘 점심은<b>${esc(byId(winner).n)}</b></div>` : ''}
-      ${cand.map((id, i) => { const p = byId(id); return `<div class="row${winner === id ? ' win' : ''}">
-        <div class="n">${i + 1}</div><div><div class="t" data-go="${id}">${esc(p.n)}</div><div class="m">${esc(info(p))}</div></div>
-        <div class="r"><button data-v="-1" data-id="${id}" aria-label="한 표 빼기">−</button><span class="v">${votes[id] || 0}</span><button class="plus" data-v="1" data-id="${id}" aria-label="한 표 주기">+</button><button class="del" data-add="${id}" aria-label="후보에서 빼기">×</button></div></div>`; }).join('')}</div>
-      <footer><button data-act="reset">투표 초기화</button><button class="go" data-act="result">결과 발표</button><button class="k" data-act="share">카카오톡 등으로 공유</button></footer>`;
+    el.innerHTML = `<header><h2>각자 고르고 뽑기</h2><button class="x" data-act="close" aria-label="닫기">×</button></header>
+      <div class="body"><div class="how"><b>1.</b> 각자 가고 싶은 식당을 하나씩 눌러 '후보 담기'<br><b>2.</b> 다 담았으면 아래 '뽑기'를 눌러 그중 한 곳을 랜덤으로 결정</div>
+      ${winner != null ? `<div class="result">오늘 점심은<b>${esc(byId(winner).n)}</b></div>` : ''}
+      ${cand.length ? cand.map((id, i) => rowHtml(id, i, `<button class="del" data-add="${id}" aria-label="후보에서 빼기">×</button>`, winner === id ? ' win' : '')).join('') : '<div class="empty">아직 담은 후보가 없습니다.<br>창을 닫고 목록에서 식당을 눌러 담아 주세요.</div>'}</div>
+      <footer><button class="go" data-act="spin">${winner != null ? '다시 뽑기' : `뽑기${cand.length ? ' (' + cand.length + '곳 중 1곳)' : ''}`}</button><button class="k" data-act="shareCand">카카오톡 등으로 공유</button><button data-act="clear">후보 비우기</button></footer>`;
   }
 }
-function decide(){
-  if (!cand.length){ toast('후보가 없습니다'); return; }
-  const max = Math.max(...cand.map(id => votes[id] || 0));
-  if (max === 0){ toast('아직 투표가 없습니다'); return; }
-  const top = cand.filter(id => (votes[id] || 0) === max);
-  winner = top[Math.floor(Math.random() * top.length)];
-  if (top.length > 1) toast(`동점 ${top.length}곳 중 랜덤으로 정했습니다`);
-  drawSheet();
+function spin(){
+  if (spinning) return;
+  if (cand.length < 2){ toast(cand.length ? '후보가 2곳 이상이어야 뽑을 수 있습니다' : '후보를 먼저 담아 주세요'); return; }
+  spinning = true; winner = null; drawSheet();
+  const target = cand[Math.floor(Math.random() * cand.length)];
+  const rows = [...document.querySelectorAll('#sheet [data-row]')];
+  const steps = cand.length * 3 + cand.indexOf(target);
+  let k = 0;
+  (function tick(){
+    rows.forEach((r, i) => r.classList.toggle('hot', i === k % rows.length));
+    if (k === steps){ spinning = false; winner = target; drawSheet(); return; }
+    k++; setTimeout(tick, 70 + Math.pow(k / steps, 3) * 320);
+  })();
+}
+function goPlace(id){
+  const p = byId(id); closeSheet(); state.group = null; state.sel = null;
+  if (!visible().includes(p)){ state.q = ''; $('#q').value = ''; $('#qx').style.display = 'none'; state.min = 0; state.cat = ''; document.querySelectorAll('.chip[data-min]').forEach(x => x.setAttribute('aria-pressed', x.dataset.min === '0')); renderCats(); }
+  select(p, true);
 }
 $('#btnPick').addEventListener('click', () => openSheet('pick'));
 $('#btnCand').addEventListener('click', () => openSheet('cand'));
 $('#dim').addEventListener('click', e => {
   if (e.target.id === 'dim'){ closeSheet(); return; }
-  const t = e.target;
-  const act = t.closest('[data-act]')?.dataset.act;
+  if (spinning) return;
+  const t = e.target, act = t.closest('[data-act]')?.dataset.act;
   if (act === 'close') closeSheet();
   else if (act === 'again'){ draw3(); drawSheet(); }
-  else if (act === 'all'){ if (!picks.length) return; cand = picks.slice(); votes = {}; winner = null; saveCand(); render(); view = 'cand'; drawSheet(); }
-  else if (act === 'reset'){ votes = {}; winner = null; saveCand(); drawSheet(); }
-  else if (act === 'result') decide();
-  else if (act === 'share') share();
-  else if (t.closest('[data-v]')){ const b = t.closest('[data-v]'); const id = +b.dataset.id; votes[id] = Math.max(0, (votes[id] || 0) + (+b.dataset.v)); winner = null; saveCand(); drawSheet(); }
+  else if (act === 'spin') spin();
+  else if (act === 'clear'){ cand = []; winner = null; saveCand(); render(); drawSheet(); }
+  else if (act === 'sharePick') share('pick');
+  else if (act === 'shareCand') share('cand');
   else if (t.closest('[data-add]')) toggleCand(+t.closest('[data-add]').dataset.add);
-  else if (t.closest('[data-go]')){ const p = byId(+t.closest('[data-go]').dataset.go); closeSheet(); state.group = null; state.sel = null; if (!visible().includes(p)){ state.q = ''; $('#q').value = ''; state.min = 0; state.cat = ''; document.querySelectorAll('.chip[data-min]').forEach(x => x.setAttribute('aria-pressed', x.dataset.min === '0')); renderCats(); } select(p, true); }
+  else if (t.closest('[data-go]')) goPlace(+t.closest('[data-go]').dataset.go);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && view) closeSheet(); });
 
