@@ -55,6 +55,40 @@
   .item.on .acts{display:flex}
   .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;height:40px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink)}
   .btn.k{background:var(--kakao);border-color:var(--kakao);color:#191600}
+  .tools{display:flex;gap:8px;margin-top:10px}
+  .tools button{flex:1;height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:14px;cursor:pointer}
+  .tools .go{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tools .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--ink);color:#fff;font-size:12px;line-height:20px}
+  .btn.add{flex:0 0 auto;padding:0 12px;cursor:pointer}
+  .btn.add.in{background:var(--ink);border-color:var(--ink);color:#fff}
+  .dim{position:fixed;inset:0;background:rgba(20,20,18,.45);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}
+  .dim.open{display:flex}
+  .sheet{background:#fff;border-radius:16px;width:100%;max-width:460px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  .sheet header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px}
+  .sheet h2{font-size:18px;margin:0;letter-spacing:-.02em}
+  .sheet .x{border:0;background:none;font-size:24px;line-height:1;color:var(--sub);cursor:pointer;padding:4px}
+  .sheet .sub{font-size:12px;color:var(--sub);padding:0 18px 8px}
+  .sheet .body{overflow:auto;padding:0 18px}
+  .sheet footer{display:flex;gap:8px;padding:14px 18px 18px;flex-wrap:wrap}
+  .sheet footer button{flex:1;min-width:120px;height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:14px;cursor:pointer}
+  .sheet footer .go{background:var(--accent);border-color:var(--accent);color:#fff}
+  .sheet footer .k{background:var(--kakao);border-color:var(--kakao);color:#191600}
+  .row{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+  .row:first-child{border-top:0}
+  .row .n{width:26px;height:26px;border-radius:13px;background:var(--soft);color:#8a3a1f;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .row .t{font-weight:700;font-size:15px;cursor:pointer}
+  .row .m{font-size:12px;color:var(--sub);margin-top:2px}
+  .row .r{display:flex;align-items:center;gap:6px}
+  .row .r button{width:34px;height:34px;border-radius:17px;border:1px solid var(--line);background:#fff;font-size:18px;font-weight:700;cursor:pointer;line-height:1}
+  .row .r .plus{background:var(--ink);border-color:var(--ink);color:#fff}
+  .row .r .del{border:0;color:var(--sub);font-size:20px;width:26px}
+  .row .r .v{min-width:22px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+  .row .r .pick{width:auto;padding:0 12px;font-size:13px;border-radius:17px}
+  .row.win{background:var(--soft);margin:0 -18px;padding-left:18px;padding-right:18px}
+  .result{margin:6px 0 12px;padding:14px;border-radius:12px;background:var(--ink);color:#fff;text-align:center;font-size:14px}
+  .result b{display:block;font-size:20px;margin-top:4px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.on{opacity:1}
   .empty{padding:40px 18px;text-align:center;color:var(--sub);font-size:14px}
   .foot{font-size:11px;color:var(--sub);padding:10px 18px;border-top:1px solid var(--line);line-height:1.5}
   .mapwrap{position:relative;min-height:0}
@@ -77,6 +111,8 @@
     .meta{display:inline;margin-left:6px}
     .search{margin-top:8px}
     .item{padding:12px 14px}
+    .dim{align-items:flex-end;padding:0}
+    .sheet{border-radius:16px 16px 0 0;max-width:none}
     .status,.foot{padding-left:14px;padding-right:14px}
   }
 </style>
@@ -99,6 +135,10 @@
         <button class="chip base" id="base" aria-pressed="false">내 위치 기준</button>
       </div>
       <div class="cats" id="cats" hidden></div>
+      <div class="tools">
+        <button class="go" id="btnPick">오늘의 추천 3곳</button>
+        <button id="btnCand">후보 투표<span class="cnt" id="candCnt">0</span></button>
+      </div>
     </div>
     <div class="status"><span id="status">지도를 불러오는 중</span><button id="reset" hidden>건물 선택 해제</button></div>
     <div class="list" id="list"></div>
@@ -109,6 +149,9 @@
     <div class="err" id="err"></div>
   </main>
 </div>
+
+<div class="dim" id="dim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
 
 <script>
 const KAKAO_KEY = 'e48a7364224193f2168465ede885d311';
@@ -194,6 +237,7 @@ function render(){
       <div class="acts">
         <a class="btn k" data-view target="_blank" rel="noopener" href="${esc(view)}">카카오맵에서 보기</a>
         <a class="btn" target="_blank" rel="noopener" href="${esc(to)}">길찾기</a>
+        <button class="btn add${cand.includes(p.id) ? ' in' : ''}" data-add="${p.id}">${cand.includes(p.id) ? '후보 ✓' : '후보 담기'}</button>
       </div>
     </div>`;
   }).join('');
@@ -294,7 +338,8 @@ async function init(){
   let data;
   try { data = await (await fetch('places.json', { cache: 'no-cache' })).json(); }
   catch (e) { showErr('식당 목록을 불러오지 못했습니다.'); return; }
-  places = data.map(p => ({ ...p, d: null }));
+  places = data.map((p, i) => ({ ...p, id: i, d: null }));
+  loadCand();
   for (const p of places){
     if (!groups.has(p.a)) groups.set(p.a, { items: [], pos: null, el: null });
     groups.get(p.a).items.push(p);
@@ -327,6 +372,8 @@ async function init(){
 }
 
 $('#list').addEventListener('click', e => {
+  const ad = e.target.closest('[data-add]');
+  if (ad){ toggleCand(+ad.dataset.add); return; }
   if (e.target.closest('a')) return;
   const it = e.target.closest('.item'); if (!it) return;
   select(places[+it.dataset.i], true);
@@ -359,6 +406,95 @@ $('#base').addEventListener('click', () => {
     recompute(); render();
   }, () => { b.textContent = '위치 권한 필요'; setTimeout(() => b.textContent = '내 위치 기준', 2500); }, { enableHighAccuracy: true, timeout: 8000 });
 });
+
+// ---------- 추천, 후보 투표
+let cand = [], votes = {}, picks = [], view = '', winner = null;
+const byId = id => places.find(p => p.id === id);
+const info = p => [p.tag, p.d == null ? '' : `약 ${walkMin(p.d)}분 · ${fmtM(p.d)}`].filter(Boolean).join(' · ');
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); }
+function saveCand(){ try { sessionStorage.setItem('cand', JSON.stringify({ cand, votes })); } catch (e) {} $('#candCnt').textContent = cand.length; }
+function loadCand(){
+  const q = new URLSearchParams(location.search).get('c');
+  if (q){ cand = q.split('.').map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < places.length).slice(0, 12); votes = {}; }
+  else { try { const o = JSON.parse(sessionStorage.getItem('cand') || '{}'); cand = (o.cand || []).filter(i => i < places.length); votes = o.votes || {}; } catch (e) {} }
+  $('#candCnt').textContent = cand.length;
+  if (q && cand.length) setTimeout(() => openSheet('cand'), 600);
+}
+function toggleCand(id){
+  if (cand.includes(id)){ cand = cand.filter(x => x !== id); delete votes[id]; }
+  else { if (cand.length >= 12){ toast('후보는 12곳까지 담을 수 있습니다'); return; } cand.push(id); }
+  winner = null; saveCand(); render(); if (view) drawSheet();
+}
+function draw3(){
+  const pool = visible().filter(p => p.d != null);
+  const a = pool.slice();
+  for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  picks = a.slice(0, 3).map(p => p.id);
+}
+function openSheet(v){ view = v; if (v === 'pick') draw3(); drawSheet(); $('#dim').classList.add('open'); }
+function closeSheet(){ view = ''; $('#dim').classList.remove('open'); }
+function shareText(){
+  const lines = cand.map((id, i) => { const p = byId(id); return `${i + 1}. ${p.n}${info(p) ? ' (' + info(p) + ')' : ''}`; });
+  const url = location.origin + location.pathname + '?c=' + cand.join('.');
+  const head = winner != null ? `오늘 점심은 ${byId(winner).n}!` : '오늘 점심 후보';
+  return { title: head, text: `[${head}]\n${lines.join('\n')}`, url };
+}
+async function share(){
+  if (!cand.length){ toast('후보를 먼저 담아 주세요'); return; }
+  const s = shareText();
+  if (navigator.share){ try { await navigator.share(s); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const full = s.text + '\n' + s.url;
+  try { await navigator.clipboard.writeText(full); toast('복사했습니다. 카카오톡에 붙여 넣으세요'); }
+  catch (e) { window.prompt('아래 내용을 복사해 카카오톡에 붙여 넣으세요', full); }
+}
+function drawSheet(){
+  const el = $('#sheet');
+  if (view === 'pick'){
+    const scope = [state.min ? `도보 ${state.min}분 이내` : '', state.cat, state.q ? `'${state.q}' 검색` : '', state.group ? '선택한 건물' : ''].filter(Boolean).join(', ') || '전체';
+    const n = visible().filter(p => p.d != null).length;
+    el.innerHTML = `<header><h2>오늘의 추천 3곳</h2><button class="x" data-act="close" aria-label="닫기">×</button></header>
+      <div class="sub">뽑는 범위: ${esc(scope)} ${n}곳. 위쪽 필터를 바꾸면 범위가 바뀝니다.</div>
+      <div class="body">${picks.length ? picks.map((id, i) => { const p = byId(id); const inC = cand.includes(id); return `<div class="row">
+        <div class="n">${i + 1}</div><div><div class="t" data-go="${id}">${esc(p.n)}</div><div class="m">${esc(info(p))}</div></div>
+        <div class="r"><button class="pick${inC ? ' plus' : ''}" data-add="${id}">${inC ? '후보 ✓' : '후보 담기'}</button></div></div>`; }).join('') : '<div class="empty">범위 안에 식당이 없습니다.</div>'}</div>
+      <footer><button data-act="again">다시 뽑기</button><button class="go" data-act="all">3곳으로 투표하기</button></footer>`;
+  } else {
+    const total = cand.reduce((a, id) => a + (votes[id] || 0), 0);
+    el.innerHTML = `<header><h2>후보 투표</h2><button class="x" data-act="close" aria-label="닫기">×</button></header>
+      <div class="sub">${cand.length ? `후보 ${cand.length}곳 · ${total}표. 한 사람씩 + 를 눌러 투표하세요.` : "식당을 눌러 '후보 담기'를 하거나, 오늘의 추천에서 담아 주세요."}</div>
+      <div class="body">${winner != null ? `<div class="result">오늘 점심은<b>${esc(byId(winner).n)}</b></div>` : ''}
+      ${cand.map((id, i) => { const p = byId(id); return `<div class="row${winner === id ? ' win' : ''}">
+        <div class="n">${i + 1}</div><div><div class="t" data-go="${id}">${esc(p.n)}</div><div class="m">${esc(info(p))}</div></div>
+        <div class="r"><button data-v="-1" data-id="${id}" aria-label="한 표 빼기">−</button><span class="v">${votes[id] || 0}</span><button class="plus" data-v="1" data-id="${id}" aria-label="한 표 주기">+</button><button class="del" data-add="${id}" aria-label="후보에서 빼기">×</button></div></div>`; }).join('')}</div>
+      <footer><button data-act="reset">투표 초기화</button><button class="go" data-act="result">결과 발표</button><button class="k" data-act="share">카카오톡 등으로 공유</button></footer>`;
+  }
+}
+function decide(){
+  if (!cand.length){ toast('후보가 없습니다'); return; }
+  const max = Math.max(...cand.map(id => votes[id] || 0));
+  if (max === 0){ toast('아직 투표가 없습니다'); return; }
+  const top = cand.filter(id => (votes[id] || 0) === max);
+  winner = top[Math.floor(Math.random() * top.length)];
+  if (top.length > 1) toast(`동점 ${top.length}곳 중 랜덤으로 정했습니다`);
+  drawSheet();
+}
+$('#btnPick').addEventListener('click', () => openSheet('pick'));
+$('#btnCand').addEventListener('click', () => openSheet('cand'));
+$('#dim').addEventListener('click', e => {
+  if (e.target.id === 'dim'){ closeSheet(); return; }
+  const t = e.target;
+  const act = t.closest('[data-act]')?.dataset.act;
+  if (act === 'close') closeSheet();
+  else if (act === 'again'){ draw3(); drawSheet(); }
+  else if (act === 'all'){ if (!picks.length) return; cand = picks.slice(); votes = {}; winner = null; saveCand(); render(); view = 'cand'; drawSheet(); }
+  else if (act === 'reset'){ votes = {}; winner = null; saveCand(); drawSheet(); }
+  else if (act === 'result') decide();
+  else if (act === 'share') share();
+  else if (t.closest('[data-v]')){ const b = t.closest('[data-v]'); const id = +b.dataset.id; votes[id] = Math.max(0, (votes[id] || 0) + (+b.dataset.v)); winner = null; saveCand(); drawSheet(); }
+  else if (t.closest('[data-add]')) toggleCand(+t.closest('[data-add]').dataset.add);
+  else if (t.closest('[data-go]')){ const p = byId(+t.closest('[data-go]').dataset.go); closeSheet(); state.group = null; state.sel = null; if (!visible().includes(p)){ state.q = ''; $('#q').value = ''; state.min = 0; state.cat = ''; document.querySelectorAll('.chip[data-min]').forEach(x => x.setAttribute('aria-pressed', x.dataset.min === '0')); renderCats(); } select(p, true); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && view) closeSheet(); });
 
 (function load(){
   const s = document.createElement('script');
