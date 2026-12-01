@@ -45,6 +45,10 @@
   .no{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;padding-top:3px}
   .nm{font-weight:600;font-size:15px;letter-spacing:-.01em;line-height:1.35}
   .ad{font-size:12px;color:var(--sub);margin-top:2px}
+  .tag{display:inline-block;font-size:11px;font-weight:600;color:#8a3a1f;background:var(--soft);border-radius:6px;padding:2px 7px;margin-top:5px}
+  .cats{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .cats::-webkit-scrollbar{display:none}
+  .cats .chip small{opacity:.6;margin-left:3px;font-variant-numeric:tabular-nums}
   .ds{text-align:right;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
   .ds small{display:block;font-weight:400;color:var(--sub);font-size:11px;margin-top:2px}
   .acts{grid-column:2 / 4;display:none;gap:8px;margin-top:8px}
@@ -94,6 +98,7 @@
         <button class="chip" data-min="15" aria-pressed="false">15분</button>
         <button class="chip base" id="base" aria-pressed="false">내 위치 기준</button>
       </div>
+      <div class="cats" id="cats" hidden></div>
     </div>
     <div class="status"><span id="status">지도를 불러오는 중</span><button id="reset" hidden>건물 선택 해제</button></div>
     <div class="list" id="list"></div>
@@ -116,7 +121,8 @@ const norm = s => s.toLowerCase().replace(/[\s()\-·&＆.,/]/g, '');
 
 let places = [], groups = new Map(), map, geocoder, ps;
 let base = null, officePos = null, mePos = null, meOverlay = null, label = null;
-let state = { q: '', min: 0, group: null, sel: null };
+let state = { q: '', min: 0, cat: '', group: null, sel: null };
+const CAT_ORDER = ['한식','중식','일식','양식','아시아음식','분식','치킨','패스트푸드','샐러드','카페','간식','술집','편의점','기타'];
 
 function showErr(msg){ const e = $('#err'); e.textContent = msg; e.style.display = 'flex'; }
 
@@ -156,6 +162,7 @@ function visible(){
     if (state.group && p.a !== state.group) return false;
     if (q && !norm(p.n + p.a).includes(q)) return false;
     if (state.min && (p.d == null || walkMin(p.d) > state.min)) return false;
+    if (state.cat && (p.top || '기타') !== state.cat) return false;
     return true;
   });
 }
@@ -182,7 +189,7 @@ function render(){
     const view = p.url || `https://map.kakao.com/link/search/${encodeURIComponent(p.q + ' ' + p.a.split(' ')[2])}`;
     return `<div class="item${on ? ' on' : ''}" data-i="${places.indexOf(p)}">
       <div class="no">${i+1}</div>
-      <div><div class="nm">${esc(p.n)}</div><div class="ad">${esc(p.a.replace('서울 ', ''))}${p.f ? ' · ' + esc(p.f) : ''}</div></div>
+      <div><div class="nm">${esc(p.n)}</div><div class="ad">${esc(p.a.replace('서울 ', ''))}${p.f ? ' · ' + esc(p.f) : ''}</div>${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}</div>
       <div class="ds">${d}</div>
       <div class="acts">
         <a class="btn k" data-view target="_blank" rel="noopener" href="${esc(view)}">카카오맵에서 보기</a>
@@ -192,6 +199,36 @@ function render(){
   }).join('');
 }
 
+function setCat(p, c){
+  const parts = String(c || '').split('>').map(x => x.trim()).filter(Boolean);
+  if (!parts.length) return;
+  if (parts[0] === '음식점') parts.shift();
+  if (!parts.length){ p.top = '기타'; return; }
+  let top = parts[0];
+  if (/편의점/.test(c)) top = '편의점';
+  else if (!CAT_ORDER.includes(top)) top = /샐러드/.test(c) ? '샐러드' : (parts.length > 1 || c.startsWith('음식점') ? top : '기타');
+  p.top = top;
+  const last = parts[parts.length - 1];
+  p.tag = (last === top ? top : top + ' · ' + last).replace(/,/g, '·');
+}
+function renderCats(){
+  const cnt = new Map();
+  for (const p of places){ const k = p.top || '기타'; cnt.set(k, (cnt.get(k) || 0) + 1); }
+  const keys = [...cnt.keys()].sort((a, b) => {
+    const ia = CAT_ORDER.indexOf(a), ib = CAT_ORDER.indexOf(b);
+    return (ia < 0 ? 98 : ia) - (ib < 0 ? 98 : ib) || cnt.get(b) - cnt.get(a);
+  });
+  const el = $('#cats');
+  el.innerHTML = `<button class="chip" data-cat="" aria-pressed="${!state.cat}">음식 전체</button>` +
+    keys.map(k => `<button class="chip" data-cat="${esc(k)}" aria-pressed="${state.cat === k}">${esc(k)}<small>${cnt.get(k)}</small></button>`).join('');
+  el.hidden = false;
+}
+async function resolveAll(){
+  let n = 0;
+  await pool(places.slice(), 4, async p => { await resolvePlace(p); if (++n % 30 === 0){ renderCats(); render(); } });
+  renderCats(); render();
+  window.__cats = true;
+}
 function kwSearch(q, pos, radius){
   return new Promise(res => {
     ps.keywordSearch(q, (r, st) => res(st === kakao.maps.services.Status.OK ? r : []),
@@ -218,6 +255,7 @@ async function resolvePlace(p){
   }
   if (!hit) return;
   p.url = hit.place_url;
+  setCat(p, hit.category_name);
   const a = document.querySelector(`.item[data-i="${places.indexOf(p)}"] [data-view]`);
   if (a) a.href = p.url;
 }
@@ -284,6 +322,7 @@ async function init(){
     if (done % 12 === 0){ $('#status').textContent = `위치를 불러오는 중 ${done}/${addrs.length}`; }
   });
   recompute(); render();
+  resolveAll();
   window.__ready = { total: places.length, addrs: addrs.length, failed: addrs.filter(a => !groups.get(a).pos) };
 }
 
@@ -299,6 +338,10 @@ $('#chips').addEventListener('click', e => {
   state.min = +c.dataset.min; state.sel = null;
   document.querySelectorAll('.chip[data-min]').forEach(x => x.setAttribute('aria-pressed', x === c));
   render();
+});
+$('#cats').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  state.cat = c.dataset.cat; state.sel = null; renderCats(); render(); $('#list').scrollTop = 0;
 });
 $('#reset').addEventListener('click', () => { state.group = null; render(); });
 $('#base').addEventListener('click', () => {
