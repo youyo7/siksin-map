@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>식신 식당 지도</title>
+<meta name="description" content="식신 e-식권으로 갈 수 있는 식당을 지도에서 확인">
+<meta name="robots" content="noindex">
+<style>
+  :root{
+    --bg:#f6f5f1; --panel:#ffffff; --ink:#1d1d1b; --sub:#6b6a65; --line:#e6e3da;
+    --accent:#e2542b; --accent-ink:#ffffff; --soft:#fdeee8; --office:#1f4fd8; --kakao:#fee500;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+  button,input{font:inherit;color:inherit}
+  .app{display:grid;grid-template-columns:400px 1fr;grid-template-rows:100%;height:100%}
+  .side{display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);min-height:0}
+  .head{padding:18px 18px 12px;border-bottom:1px solid var(--line)}
+  h1{font-size:20px;margin:0;letter-spacing:-.02em}
+  .meta{font-size:13px;color:var(--sub);margin-top:4px}
+  .search{margin-top:12px;position:relative}
+  .search input{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 38px 0 14px;background:#fbfaf7;outline:none;font-size:15px}
+  .search input:focus{border-color:var(--accent);background:#fff}
+  .search button{position:absolute;right:4px;top:4px;width:34px;height:34px;border:0;background:none;color:var(--sub);cursor:pointer;font-size:18px;display:none}
+  .chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip.base{margin-left:auto}
+  .chip.base[aria-pressed="true"]{background:var(--office);border-color:var(--office)}
+  .status{font-size:12px;color:var(--sub);padding:8px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .status b{color:var(--ink)}
+  .status button{border:0;background:none;color:var(--accent);cursor:pointer;font-size:12px;padding:0;text-decoration:underline}
+  .list{overflow:auto;flex:1;min-height:0;-webkit-overflow-scrolling:touch}
+  .item{display:grid;grid-template-columns:34px 1fr auto;gap:4px 8px;padding:12px 18px;border-bottom:1px solid var(--line);cursor:pointer;align-items:start}
+  .item:hover{background:#fbfaf7}
+  .item.on{background:var(--soft)}
+  .no{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;padding-top:3px}
+  .nm{font-weight:600;font-size:15px;letter-spacing:-.01em;line-height:1.35}
+  .ad{font-size:12px;color:var(--sub);margin-top:2px}
+  .ds{text-align:right;font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ds small{display:block;font-weight:400;color:var(--sub);font-size:11px;margin-top:2px}
+  .acts{grid-column:2 / 4;display:none;gap:8px;margin-top:8px}
+  .item.on .acts{display:flex}
+  .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;height:40px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .btn.k{background:var(--kakao);border-color:var(--kakao);color:#191600}
+  .empty{padding:40px 18px;text-align:center;color:var(--sub);font-size:14px}
+  .foot{font-size:11px;color:var(--sub);padding:10px 18px;border-top:1px solid var(--line);line-height:1.5}
+  .mapwrap{position:relative;min-height:0}
+  #map{position:absolute;inset:0}
+  .err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--sub);background:var(--bg);font-size:14px;line-height:1.6}
+  .pin{transform:translate(-50%,-50%);min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;font-variant-numeric:tabular-nums}
+  .pin.one{min-width:16px;width:16px;height:16px;padding:0}
+  .pin.on{background:var(--ink);transform:translate(-50%,-50%) scale(1.25);z-index:5}
+  .pin.dim{opacity:.25}
+  .office{transform:translate(-50%,-100%);background:var(--office);color:#fff;font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;position:relative}
+  .office:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--office);border-bottom:0}
+  .me{width:14px;height:14px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.2);transform:translate(-50%,-50%)}
+  .label{transform:translate(-50%,-190%);background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:600;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18);pointer-events:none}
+  @media (max-width:860px){
+    .app{grid-template-columns:1fr;grid-template-rows:44vh 1fr}
+    .mapwrap{order:1}
+    .side{order:2;border-right:0;border-top:1px solid var(--line)}
+    .head{padding:12px 14px 10px}
+    h1{font-size:17px;display:inline}
+    .meta{display:inline;margin-left:6px}
+    .search{margin-top:8px}
+    .item{padding:12px 14px}
+    .status,.foot{padding-left:14px;padding-right:14px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="head">
+      <h1>식신 식당 지도</h1>
+      <div class="meta" id="meta">식신 e-식권 가맹점</div>
+      <div class="search">
+        <input id="q" type="search" placeholder="식당 이름, 도로명 검색" autocomplete="off" aria-label="식당 검색">
+        <button id="qx" aria-label="검색어 지우기">×</button>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip" data-min="0" aria-pressed="true">전체</button>
+        <button class="chip" data-min="5" aria-pressed="false">도보 5분</button>
+        <button class="chip" data-min="10" aria-pressed="false">10분</button>
+        <button class="chip" data-min="15" aria-pressed="false">15분</button>
+        <button class="chip base" id="base" aria-pressed="false">내 위치 기준</button>
+      </div>
+    </div>
+    <div class="status"><span id="status">지도를 불러오는 중</span><button id="reset" hidden>건물 선택 해제</button></div>
+    <div class="list" id="list"></div>
+    <div class="foot">거리는 직선거리, 도보 시간은 직선거리로 어림한 값입니다. 메뉴와 영업 여부는 '카카오맵에서 보기'에서 확인하세요. 가맹점 목록 기준일 2026-12-01.</div>
+  </aside>
+  <main class="mapwrap">
+    <div id="map"></div>
+    <div class="err" id="err"></div>
+  </main>
+</div>
+
+<script>
+const KAKAO_KEY = 'e48a7364224193f2168465ede885d311';
+const OFFICE = { name: '회사', addr: '서울 강남구 언주로 512' };
+const WALK_M_PER_MIN = 67, DETOUR = 1.3;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => s.toLowerCase().replace(/[\s()\-·&＆.,/]/g, '');
+
+let places = [], groups = new Map(), map, geocoder, ps;
+let base = null, officePos = null, mePos = null, meOverlay = null, label = null;
+let state = { q: '', min: 0, group: null, sel: null };
+
+function showErr(msg){ const e = $('#err'); e.textContent = msg; e.style.display = 'flex'; }
+
+function dist(a, b){
+  const R = 6371000, r = Math.PI/180;
+  const dLat = (b.lat-a.lat)*r, dLng = (b.lng-a.lng)*r;
+  const x = Math.sin(dLat/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+const walkMin = m => Math.max(1, Math.ceil(m*DETOUR/WALK_M_PER_MIN));
+const fmtM = m => m < 1000 ? Math.round(m/10)*10 + 'm' : (m/1000).toFixed(1) + 'km';
+
+function geocode(addr){
+  return new Promise(res => {
+    geocoder.addressSearch(addr, (r, st) => {
+      if (st === kakao.maps.services.Status.OK && r[0]) res({ lat: +r[0].y, lng: +r[0].x });
+      else res(null);
+    });
+  });
+}
+async function pool(items, n, fn){
+  let i = 0;
+  await Promise.all(Array.from({length:n}, async () => { while (i < items.length){ const k = i++; await fn(items[k], k); } }));
+}
+
+function recompute(){
+  for (const p of places){
+    const g = groups.get(p.a);
+    p.d = (g.pos && base) ? dist(base, g.pos) : null;
+  }
+  places.sort((x, y) => (x.d ?? 1e12) - (y.d ?? 1e12) || x.n.localeCompare(y.n, 'ko'));
+}
+
+function visible(){
+  const q = norm(state.q);
+  return places.filter(p => {
+    if (state.group && p.a !== state.group) return false;
+    if (q && !norm(p.n + p.a).includes(q)) return false;
+    if (state.min && (p.d == null || walkMin(p.d) > state.min)) return false;
+    return true;
+  });
+}
+
+function render(){
+  const v = visible(), list = $('#list');
+  const shown = new Set(v.map(p => p.a));
+  for (const [a, g] of groups){
+    if (!g.el) continue;
+    g.el.classList.toggle('dim', !shown.has(a));
+    g.el.classList.toggle('on', state.group === a || (state.sel && state.sel.a === a));
+    const c = v.filter(p => p.a === a).length || g.items.length;
+    g.el.textContent = g.items.length > 1 ? c : '';
+  }
+  $('#reset').hidden = !state.group;
+  const baseName = base === mePos ? '내 위치' : '회사';
+  $('#status').innerHTML = `<b>${v.length}</b>곳 · ${baseName}에서 가까운 순`;
+  if (!v.length){ list.innerHTML = '<div class="empty">조건에 맞는 식당이 없습니다.</div>'; return; }
+  list.innerHTML = v.map((p, i) => {
+    const on = state.sel === p;
+    const d = p.d == null ? '<small>위치 확인 안 됨</small>' : `약 ${walkMin(p.d)}분<small>${fmtM(p.d)}</small>`;
+    const g = groups.get(p.a);
+    const to = g.pos ? `https://map.kakao.com/link/to/${encodeURIComponent(p.q)},${g.pos.lat},${g.pos.lng}` : `https://map.kakao.com/link/search/${encodeURIComponent(p.q)}`;
+    const view = p.url || `https://map.kakao.com/link/search/${encodeURIComponent(p.q + ' ' + p.a.split(' ')[2])}`;
+    return `<div class="item${on ? ' on' : ''}" data-i="${places.indexOf(p)}">
+      <div class="no">${i+1}</div>
+      <div><div class="nm">${esc(p.n)}</div><div class="ad">${esc(p.a.replace('서울 ', ''))}${p.f ? ' · ' + esc(p.f) : ''}</div></div>
+      <div class="ds">${d}</div>
+      <div class="acts">
+        <a class="btn k" data-view target="_blank" rel="noopener" href="${esc(view)}">카카오맵에서 보기</a>
+        <a class="btn" target="_blank" rel="noopener" href="${esc(to)}">길찾기</a>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function resolvePlace(p){
+  if (p.url || p.tried) return;
+  p.tried = true;
+  const g = groups.get(p.a);
+  if (!g.pos) return;
+  const opt = { location: new kakao.maps.LatLng(g.pos.lat, g.pos.lng), radius: 200, sort: kakao.maps.services.SortBy.DISTANCE, size: 10 };
+  ps.keywordSearch(p.q, (r, st) => {
+    if (st !== kakao.maps.services.Status.OK) return;
+    const key = norm(p.q), head = norm(p.q.split(' ')[0]);
+    const hit = r.find(x => norm(x.place_name) === key)
+      || r.find(x => { const n = norm(x.place_name); return n.includes(key) || key.includes(n); })
+      || r.find(x => head.length >= 2 && norm(x.place_name).includes(head));
+    if (!hit) return;
+    p.url = hit.place_url;
+    const a = document.querySelector(`.item[data-i="${places.indexOf(p)}"] [data-view]`);
+    if (a) a.href = p.url;
+  }, opt);
+}
+
+function select(p, pan){
+  state.sel = state.sel === p ? null : p;
+  if (label){ label.setMap(null); label = null; }
+  if (state.sel){
+    const g = groups.get(p.a);
+    resolvePlace(p);
+    if (g.pos){
+      const ll = new kakao.maps.LatLng(g.pos.lat, g.pos.lng);
+      if (pan){ if (map.getLevel() > 3) map.setLevel(3); map.panTo(ll); }
+      label = new kakao.maps.CustomOverlay({ position: ll, content: `<div class="label">${esc(p.n)}</div>`, yAnchor: 0, zIndex: 9 });
+      label.setMap(map);
+    }
+  }
+  render();
+  if (state.sel){ const el = document.querySelector('.item.on'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+}
+
+function addPin(a, g){
+  const el = document.createElement('div');
+  el.className = 'pin' + (g.items.length > 1 ? '' : ' one');
+  el.textContent = g.items.length > 1 ? g.items.length : '';
+  el.title = g.items.map(p => p.n).join(', ');
+  el.addEventListener('click', () => {
+    if (g.items.length === 1){ state.group = null; select(g.items[0], false); }
+    else { state.sel = null; if (label){ label.setMap(null); label = null; } state.group = state.group === a ? null : a; render(); $('#list').scrollTop = 0; }
+  });
+  g.el = el;
+  new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(g.pos.lat, g.pos.lng), content: el, clickable: true, zIndex: g.items.length > 1 ? 3 : 2 }).setMap(map);
+}
+
+async function init(){
+  let data;
+  try { data = await (await fetch('places.json', { cache: 'no-cache' })).json(); }
+  catch (e) { showErr('식당 목록을 불러오지 못했습니다.'); return; }
+  places = data.map(p => ({ ...p, d: null }));
+  for (const p of places){
+    if (!groups.has(p.a)) groups.set(p.a, { items: [], pos: null, el: null });
+    groups.get(p.a).items.push(p);
+  }
+  $('#meta').textContent = `식신 e-식권 가맹점 ${places.length}곳`;
+
+  geocoder = new kakao.maps.services.Geocoder();
+  ps = new kakao.maps.services.Places();
+  officePos = await geocode(OFFICE.addr);
+  if (!officePos){ showErr('지도를 불러오지 못했습니다. 잠시 후 다시 열어 주세요.'); return; }
+  base = officePos;
+  map = new kakao.maps.Map($('#map'), { center: new kakao.maps.LatLng(officePos.lat, officePos.lng), level: 4 });
+  map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+  new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(officePos.lat, officePos.lng), content: `<div class="office">${OFFICE.name}</div>`, zIndex: 6 }).setMap(map);
+  window.addEventListener('resize', () => map.relayout());
+
+  render();
+  const addrs = [...groups.keys()];
+  let done = 0;
+  await pool(addrs, 6, async a => {
+    const g = groups.get(a);
+    g.pos = await geocode(a);
+    if (g.pos) addPin(a, g);
+    done++;
+    if (done % 12 === 0){ $('#status').textContent = `위치를 불러오는 중 ${done}/${addrs.length}`; }
+  });
+  recompute(); render();
+  window.__ready = { total: places.length, addrs: addrs.length, failed: addrs.filter(a => !groups.get(a).pos) };
+}
+
+$('#list').addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const it = e.target.closest('.item'); if (!it) return;
+  select(places[+it.dataset.i], true);
+});
+$('#q').addEventListener('input', e => { state.q = e.target.value; state.sel = null; $('#qx').style.display = state.q ? 'block' : 'none'; render(); });
+$('#qx').addEventListener('click', () => { $('#q').value = ''; state.q = ''; $('#qx').style.display = 'none'; render(); $('#q').focus(); });
+$('#chips').addEventListener('click', e => {
+  const c = e.target.closest('.chip[data-min]'); if (!c) return;
+  state.min = +c.dataset.min; state.sel = null;
+  document.querySelectorAll('.chip[data-min]').forEach(x => x.setAttribute('aria-pressed', x === c));
+  render();
+});
+$('#reset').addEventListener('click', () => { state.group = null; render(); });
+$('#base').addEventListener('click', () => {
+  const b = $('#base');
+  if (base === mePos && mePos){ base = officePos; b.setAttribute('aria-pressed', 'false'); recompute(); render(); return; }
+  if (!navigator.geolocation){ b.textContent = '위치 사용 불가'; return; }
+  b.textContent = '위치 확인 중';
+  navigator.geolocation.getCurrentPosition(pos => {
+    mePos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    base = mePos; b.textContent = '내 위치 기준'; b.setAttribute('aria-pressed', 'true');
+    const ll = new kakao.maps.LatLng(mePos.lat, mePos.lng);
+    if (meOverlay) meOverlay.setMap(null);
+    meOverlay = new kakao.maps.CustomOverlay({ position: ll, content: '<div class="me"></div>', zIndex: 7 });
+    meOverlay.setMap(map); map.panTo(ll);
+    recompute(); render();
+  }, () => { b.textContent = '위치 권한 필요'; setTimeout(() => b.textContent = '내 위치 기준', 2500); }, { enableHighAccuracy: true, timeout: 8000 });
+});
+
+(function load(){
+  const s = document.createElement('script');
+  s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&libraries=services&autoload=false`;
+  s.onload = () => kakao.maps.load(init);
+  s.onerror = () => showErr('카카오맵을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
