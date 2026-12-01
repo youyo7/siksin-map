@@ -33,8 +33,6 @@
   .chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
   .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
   .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
-  .chip.base{margin-left:auto}
-  .chip.base[aria-pressed="true"]{background:var(--office);border-color:var(--office)}
   .status{font-size:12px;color:var(--sub);padding:8px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}
   .status b{color:var(--ink)}
   .status button{border:0;background:none;color:var(--accent);cursor:pointer;font-size:12px;padding:0;text-decoration:underline}
@@ -143,7 +141,6 @@
     .foot{padding-bottom:80px}
     .status{padding-left:14px;padding-right:14px;position:sticky;top:42vh;background:#fff;z-index:4;scroll-margin-top:42vh}
     .foot{padding-left:14px;padding-right:14px}
-    .chip.base{margin-left:0}
     .dim{align-items:flex-end;padding:0}
     .sheet{border-radius:16px 16px 0 0;max-width:none}
   }
@@ -164,7 +161,6 @@
         <button class="chip" data-min="5" aria-pressed="false">도보 5분</button>
         <button class="chip" data-min="10" aria-pressed="false">10분</button>
         <button class="chip" data-min="15" aria-pressed="false">15분</button>
-        <button class="chip base" id="base" aria-pressed="false">내 위치 기준</button>
       </div>
       <div class="cats" id="cats" hidden></div>
 
@@ -252,7 +248,7 @@ function render(){
     g.el.textContent = g.items.length > 1 ? c : '';
   }
   $('#reset').hidden = !state.group;
-  const baseName = base === mePos ? '내 위치' : '회사';
+  const baseName = '회사';
   $('#status').innerHTML = state.group ? `선택한 건물의 식당 <b>${v.length}</b>곳` : `<b>${v.length}</b>곳 · ${baseName}에서 가까운 순`;
   if (!v.length){ list.innerHTML = '<div class="empty">조건에 맞는 식당이 없습니다.</div>'; return; }
   list.innerHTML = v.map((p, i) => {
@@ -434,21 +430,6 @@ $('#cats').addEventListener('click', e => {
   state.cat = c.dataset.cat; state.sel = null; renderCats(); render(); $('#list').scrollTop = 0;
 });
 $('#reset').addEventListener('click', () => { state.group = null; if (label){ label.setMap(null); label = null; } render(); });
-$('#base').addEventListener('click', () => {
-  const b = $('#base');
-  if (base === mePos && mePos){ base = officePos; b.setAttribute('aria-pressed', 'false'); recompute(); render(); return; }
-  if (!navigator.geolocation){ b.textContent = '위치 사용 불가'; return; }
-  b.textContent = '위치 확인 중';
-  navigator.geolocation.getCurrentPosition(pos => {
-    mePos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-    base = mePos; b.textContent = '내 위치 기준'; b.setAttribute('aria-pressed', 'true');
-    const ll = new kakao.maps.LatLng(mePos.lat, mePos.lng);
-    if (meOverlay) meOverlay.setMap(null);
-    meOverlay = new kakao.maps.CustomOverlay({ position: ll, content: '<div class="me"></div>', zIndex: 7 });
-    meOverlay.setMap(map); map.panTo(ll);
-    recompute(); render();
-  }, () => { b.textContent = '위치 권한 필요'; setTimeout(() => b.textContent = '내 위치 기준', 2500); }, { enableHighAccuracy: true, timeout: 8000 });
-});
 
 // ---------- 랜덤 3곳 / 각자 고르고 뽑기 (서로 별개 기능)
 let cand = [], picks = [], view = '', winner = null, spinning = false;
