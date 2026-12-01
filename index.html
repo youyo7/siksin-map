@@ -108,8 +108,8 @@
   .legend .d2{min-width:17px;height:17px;border-radius:9px;font-size:10px;padding:0 4px}
   @media (max-width:860px){
     html,body{height:auto;overflow-x:hidden}
-    .app{display:block;height:auto}
-    .mapwrap{position:sticky;top:0;height:42vh;z-index:5;border-bottom:1px solid var(--line)}
+    .app{display:flex;flex-direction:column;height:auto}
+    .mapwrap{order:-1;flex:none;position:sticky;top:0;height:42vh;z-index:5;border-bottom:1px solid var(--line)}
     .side{border-right:0;display:block}
     .list{overflow:visible}
     .head{padding:12px 14px 10px}
